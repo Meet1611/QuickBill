@@ -17,9 +17,46 @@ import {
     ShieldAlert, 
     CheckCircle,
     Settings,
-    Building
+    Building,
+    RefreshCw
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+// ─── Skeleton primitives ───────────────────────────────────────────────────────
+function Skeleton({ className = '' }) {
+    return (
+        <div className={`animate-pulse rounded bg-slate-200 ${className}`} />
+    );
+}
+
+function KpiCardSkeleton({ accentClass }) {
+    return (
+        <Card className={`shadow-sm border-l-4 ${accentClass} bg-white`}>
+            <CardContent className="p-6">
+                <div className="flex justify-between items-start">
+                    <div className="flex-1 space-y-3">
+                        <Skeleton className="h-3 w-24" />
+                        <Skeleton className="h-7 w-28 mt-2" />
+                        <Skeleton className="h-3 w-20" />
+                    </div>
+                    <Skeleton className="h-12 w-12 rounded-xl" />
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+function TableRowSkeleton() {
+    return (
+        <tr className="border-b border-slate-100">
+            <td className="px-6 py-4"><Skeleton className="h-4 w-32" /></td>
+            <td className="px-6 py-4"><Skeleton className="h-4 w-44" /></td>
+            <td className="px-6 py-4 text-center"><Skeleton className="h-6 w-16 rounded-full mx-auto" /></td>
+            <td className="px-6 py-4"><Skeleton className="h-4 w-24" /></td>
+            <td className="px-6 py-4 flex justify-end"><Skeleton className="h-8 w-8 rounded-md" /></td>
+        </tr>
+    );
+}
 
 export default function Admin() {
     const [users, setUsers] = useState([]);
@@ -122,12 +159,24 @@ export default function Admin() {
                     <h1 className="text-3xl font-bold tracking-tight text-slate-900">Admin Control Panel</h1>
                     <p className="text-slate-500 mt-1">Holistic store management, staff administration, and financial metrics.</p>
                 </div>
-                <Button 
-                    onClick={() => setShowAddUser(!showAddUser)} 
-                    className="bg-indigo-600 hover:bg-indigo-700 gap-2 shadow-md"
-                >
-                    <UserPlus size={18} /> {showAddUser ? 'Close Form' : 'Add New Staff'}
-                </Button>
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={fetchAllAdminData}
+                        disabled={loading}
+                        title="Refresh data"
+                        className="border-slate-300 text-slate-600 hover:text-indigo-600 hover:border-indigo-400"
+                    >
+                        <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                    </Button>
+                    <Button 
+                        onClick={() => setShowAddUser(!showAddUser)} 
+                        className="bg-indigo-600 hover:bg-indigo-700 gap-2 shadow-md"
+                    >
+                        <UserPlus size={18} /> {showAddUser ? 'Close Form' : 'Add New Staff'}
+                    </Button>
+                </div>
             </div>
 
             {/* Add User Form Section */}
@@ -194,73 +243,84 @@ export default function Admin() {
 
             {/* Analytics KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card className="shadow-sm border-l-4 border-l-emerald-500 bg-white hover:shadow-md transition-shadow">
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Gross Revenue</p>
-                                <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
-                                    ${loading ? '...' : totalRevenue.toFixed(2)}
-                                </h3>
-                                <p className="text-xs text-emerald-600 font-medium mt-1">Confirmed transactions</p>
-                            </div>
-                            <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                                <DollarSign size={24} />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                {loading ? (
+                    <>
+                        <KpiCardSkeleton accentClass="border-l-emerald-500" />
+                        <KpiCardSkeleton accentClass="border-l-indigo-500" />
+                        <KpiCardSkeleton accentClass="border-l-amber-500" />
+                        <KpiCardSkeleton accentClass="border-l-purple-500" />
+                    </>
+                ) : (
+                    <>
+                        <Card className="shadow-sm border-l-4 border-l-emerald-500 bg-white hover:shadow-md transition-shadow">
+                            <CardContent className="p-6">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Gross Revenue</p>
+                                        <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
+                                            ${totalRevenue.toFixed(2)}
+                                        </h3>
+                                        <p className="text-xs text-emerald-600 font-medium mt-1">Confirmed transactions</p>
+                                    </div>
+                                    <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
+                                        <DollarSign size={24} />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
 
-                <Card className="shadow-sm border-l-4 border-l-indigo-500 bg-white hover:shadow-md transition-shadow">
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Sales</p>
-                                <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
-                                    {loading ? '...' : confirmedOrders.length}
-                                </h3>
-                                <p className="text-xs text-indigo-600 font-medium mt-1">{orders.length - confirmedOrders.length} cancelled</p>
-                            </div>
-                            <div className="p-3 bg-indigo-100 text-indigo-700 rounded-xl">
-                                <TrendingUp size={24} />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                        <Card className="shadow-sm border-l-4 border-l-indigo-500 bg-white hover:shadow-md transition-shadow">
+                            <CardContent className="p-6">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Sales</p>
+                                        <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
+                                            {confirmedOrders.length}
+                                        </h3>
+                                        <p className="text-xs text-indigo-600 font-medium mt-1">{orders.length - confirmedOrders.length} cancelled</p>
+                                    </div>
+                                    <div className="p-3 bg-indigo-100 text-indigo-700 rounded-xl">
+                                        <TrendingUp size={24} />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
 
-                <Card className="shadow-sm border-l-4 border-l-amber-500 bg-white hover:shadow-md transition-shadow">
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Inventory Value</p>
-                                <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
-                                    ${loading ? '...' : totalInventoryValue.toFixed(2)}
-                                </h3>
-                                <p className="text-xs text-amber-600 font-medium mt-1">Across {products.length} products</p>
-                            </div>
-                            <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
-                                <Box size={24} />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                        <Card className="shadow-sm border-l-4 border-l-amber-500 bg-white hover:shadow-md transition-shadow">
+                            <CardContent className="p-6">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Inventory Value</p>
+                                        <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
+                                            ${totalInventoryValue.toFixed(2)}
+                                        </h3>
+                                        <p className="text-xs text-amber-600 font-medium mt-1">Across {products.length} products</p>
+                                    </div>
+                                    <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
+                                        <Box size={24} />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
 
-                <Card className="shadow-sm border-l-4 border-l-purple-500 bg-white hover:shadow-md transition-shadow">
-                    <CardContent className="p-6">
-                        <div className="flex justify-between items-start">
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Staff</p>
-                                <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
-                                    {loading ? '...' : users.length}
-                                </h3>
-                                <p className="text-xs text-purple-600 font-medium mt-1">Registered users</p>
-                            </div>
-                            <div className="p-3 bg-purple-100 text-purple-700 rounded-xl">
-                                <Users size={24} />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                        <Card className="shadow-sm border-l-4 border-l-purple-500 bg-white hover:shadow-md transition-shadow">
+                            <CardContent className="p-6">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Staff</p>
+                                        <h3 className="text-2xl font-bold font-mono text-slate-900 mt-2">
+                                            {users.length}
+                                        </h3>
+                                        <p className="text-xs text-purple-600 font-medium mt-1">Registered users</p>
+                                    </div>
+                                    <div className="p-3 bg-purple-100 text-purple-700 rounded-xl">
+                                        <Users size={24} />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </>
+                )}
             </div>
 
             {/* Main Admin Grids (Users Table & Store Config) */}
@@ -276,9 +336,31 @@ export default function Admin() {
                     </CardHeader>
                     <CardContent className="p-0">
                         {loading ? (
-                            <div className="p-8 text-center text-slate-500">Loading user registry...</div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm text-left">
+                                    <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
+                                        <tr>
+                                            <th className="px-6 py-4">Name</th>
+                                            <th className="px-6 py-4">Email</th>
+                                            <th className="px-6 py-4 text-center">Role</th>
+                                            <th className="px-6 py-4">Joined Date</th>
+                                            <th className="px-6 py-4 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <TableRowSkeleton />
+                                        <TableRowSkeleton />
+                                        <TableRowSkeleton />
+                                        <TableRowSkeleton />
+                                        <TableRowSkeleton />
+                                    </tbody>
+                                </table>
+                            </div>
                         ) : users.length === 0 ? (
-                            <div className="p-8 text-center text-slate-500">No staff accounts found.</div>
+                            <div className="p-12 flex flex-col items-center justify-center text-slate-400 gap-3">
+                                <Users size={40} className="opacity-30" />
+                                <p className="text-sm font-medium">No staff accounts found.</p>
+                            </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm text-left">

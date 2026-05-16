@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model categories {
+  id       Int        @id(map: "PK__categori__3213E83F6CE3AFA3") @default(autoincrement())
+  name     String     @db.NVarChar(100)
+  products products[]
+}
+
+model invoices {
+  id             Int       @id(map: "PK__invoices__3213E83F6A1BA041") @default(autoincrement())
+  order_id       Int?      @unique(map: "UQ__invoices__46596228DBB7FDD3")
+  invoice_number String?   @db.NVarChar(100)
+  amount_paid    Decimal?  @db.Decimal(10, 2)
+  payment_method String?   @db.NVarChar(20)
+  issued_at      DateTime? @default(now(), map: "DF__invoices__issued__5DCAEF64") @db.DateTime
+  orders         orders?   @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK__invoices__order___5EBF139D")
+}
+
+model order_items {
+  id         Int       @id(map: "PK__order_it__3213E83F51EB211D") @default(autoincrement())
+  order_id   Int?
+  product_id Int?
+  quantity   Int
+  unit_price Decimal   @db.Decimal(10, 2)
+  orders     orders?   @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK__order_ite__order__59063A47")
+  products   products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK__order_ite__produ__59FA5E80")
+}
+
+model orders {
+  id           Int           @id(map: "PK__orders__3213E83F36C7C428") @default(autoincrement())
+  user_id      Int?
+  total_amount Decimal?      @db.Decimal(10, 2)
+  status       String?       @db.NVarChar(20)
+  created_at   DateTime?     @default(now(), map: "DF__orders__created___5535A963") @db.DateTime
+  invoices     invoices?
+  order_items  order_items[]
+  users        users?        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK__orders__user_id__5629CD9C")
+}
+
+model products {
+  id          Int           @id(map: "PK__products__3213E83F6510B3B7") @default(autoincrement())
+  name        String        @db.NVarChar(255)
+  sku         String        @unique(map: "UQ__products__DDDF4BE79F52E215") @db.NVarChar(100)
+  price       Decimal       @db.Decimal(10, 2)
+  category_id Int?
+  order_items order_items[]
+  categories  categories?   @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK__products__catego__4F7CD00D")
+  stock       stock[]
+}
+
+model stock {
+  id         Int       @id(map: "PK__stock__3213E83F545AA7DA") @default(autoincrement())
+  product_id Int?
+  quantity   Int
+  location   String?   @db.NVarChar(100)
+  products   products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK__stock__product_i__52593CB8")
+}
+
+model users {
+  id       Int      @id(map: "PK__users__3213E83FE526D78F") @default(autoincrement())
+  name     String   @db.NVarChar(150)
+  email    String   @unique(map: "UQ__users__AB6E616495ACC0E2") @db.NVarChar(255)
+  password String   @db.NVarChar(255)
+  role     String   @db.NVarChar(20)
+  orders   orders[]
+}
